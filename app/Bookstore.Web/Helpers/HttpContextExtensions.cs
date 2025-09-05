@@ -1,12 +1,13 @@
-﻿using Microsoft.Owin;
 using System;
-using System.Web;
+using Microsoft.AspNetCore.Owin;
+using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
 
 namespace Bookstore.Web.Helpers
 {
     public static class HttpContextExtensions
     {
-        public static string GetShoppingCartCorrelationId(this HttpContextBase context)
+        public static string GetShoppingCartCorrelationId(this HttpContext context)
         {
             var CookieKey = "ShoppingCartId";
 
@@ -16,17 +17,19 @@ namespace Bookstore.Web.Helpers
                 Path = "/"
             };
 
-            HttpCookie cookie = context.Request.Cookies[CookieKey];
-            string shoppingCartClientId = cookie != null ? cookie.Value : null;
-
-            //var shoppingCartClientId = context.Request.Cookies[CookieKey].Value;
+            // Get the cookie value directly from the Request.Cookies collection
+            string shoppingCartClientId = context.Request.Cookies[CookieKey];
 
             if (string.IsNullOrWhiteSpace(shoppingCartClientId))
             {
-                shoppingCartClientId = context.User.Identity.IsAuthenticated ? context.User.GetSub() : Guid.NewGuid().ToString();
+                // Use ClaimsPrincipal.FindFirstValue to get user ID in ASP.NET Core
+                shoppingCartClientId = context.User.Identity.IsAuthenticated ?
+                    context.User.FindFirstValue(ClaimTypes.NameIdentifier) :
+                    Guid.NewGuid().ToString();
             }
 
-            context.Response.Cookies.Add(new HttpCookie(CookieKey, shoppingCartClientId));
+            // Use Append method to add cookies in ASP.NET Core
+            context.Response.Cookies.Append(CookieKey, shoppingCartClientId, cookieOptions);
 
             return shoppingCartClientId;
         }
